@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Таблиця Менделєєва</title>
+<meta name="claude:search" content="Інтерактивна періодична таблиця хімічних елементів українською мовою. Можна відкрити картку елемента з моделлю атома та цікавим фактом, змінювати температуру, шукати й грати в «знайди елемент». Оформлена як таблиця з друкованого підручника, підходить для проєкту з хімії.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=PT+Serif:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+/* Макет: друкований підручник, без плашок і заокруглень, лінійки замість рамок */
+:root{--bg:#fff;--ink:#151515;--muted:#555;--line:#bdbdbd;--ok:#14662f;--bad:#a5231b;
+--al:#f2b5a7;--ae:#f6cf98;--tm:#f3e59c;--pm:#cddfa3;--md:#afd9bf;--nm:#b3d9e8;--hg:#c0caec;--ng:#d8c5e8;--ln:#efc6da;--ac:#e0bcc0;--uk:#e4e4e4;
+--body:'PT Serif',Georgia,'Times New Roman',serif;color-scheme:light}
+*{box-sizing:border-box;border-radius:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--body)}
+main{max-width:1240px;margin:0 auto;padding:16px}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:6px 2px;min-height:40px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+button:disabled{cursor:default;opacity:.35}
+button[aria-pressed=true]{font-weight:700;text-decoration-thickness:3px}
+input[type=search],select{-webkit-appearance:none;appearance:none;background:transparent;border:0;border-bottom:1px solid var(--ink);min-height:40px;padding:6px 2px}
+select{-webkit-appearance:auto;appearance:auto}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+header{border-bottom:5px double var(--ink);padding-bottom:6px}
+h1{font-size:clamp(25px,5vw,40px);line-height:1.15;margin:0;font-weight:700}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px 24px;margin:12px 0}
+#q{flex:1 1 220px;max-width:380px;min-width:0}
+.temp{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:0 0 12px}
+.temp label{font-weight:700;min-width:8ch;font-variant-numeric:tabular-nums}
+#t{flex:1 1 220px;accent-color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:0 18px;margin-bottom:14px}
+.legend button{display:flex;align-items:center;gap:6px;min-height:28px;padding:2px 0;font-size:14px;text-decoration:none}
+.legend button::before{content:'';width:14px;height:14px;background:var(--c);border:1px solid var(--ink)}
+.legend button[aria-pressed=true]{text-decoration:underline}
+.scale{display:flex;align-items:center;gap:8px;font-size:14px}
+.scale i{width:140px;height:12px;border:1px solid var(--ink);background:linear-gradient(90deg,var(--uk),var(--hg),var(--al))}
+.quiz{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;border-block:2px solid var(--ink);padding:6px 0;margin-bottom:12px}
+.quiz b{font-size:22px}
+.quiz button{margin-left:auto}
+.scroll{overflow-x:auto;padding:2px 2px 10px}
+.wrap{min-width:1060px;container-type:inline-size}
+.fit .wrap{min-width:0}
+.grid{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));grid-template-rows:repeat(7,auto) 1.4cqw auto auto;gap:0}
+.el{aspect-ratio:1/1.12;min-width:0;min-height:0;margin:0 -1px -1px 0;padding:.2cqw .1cqw;border:1px solid var(--ink);background:var(--c);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;text-decoration:none}
+.el:hover{outline:3px solid var(--ink);outline-offset:-3px;position:relative;z-index:1}
+.el small{font-size:max(5px,.82cqw);align-self:flex-start;padding-left:.3cqw}
+.el strong{font-size:2cqw}
+.el span{font-size:.75cqw;white-space:nowrap}
+.fit .el{padding:0}
+.fit .el small,.fit .el span{display:none}
+.fit .el strong{font-size:2.7cqw}
+.el.dim{opacity:.18}
+.el.right{outline:4px solid var(--ok);outline-offset:-4px}
+.el.wrong{outline:4px solid var(--bad);outline-offset:-4px}
+.quizzing .el span,.quizzing .el small{visibility:hidden}
+.ph{display:flex;align-items:center;justify-content:center;font-size:1cqw;font-style:italic}
+.hint{display:none;font-size:14px;font-style:italic;margin:0 0 8px}
+@media (max-width:1090px){.hint{display:block}}
+.about{margin:30px 0 0;max-width:66ch;border-top:1px solid var(--ink);padding-top:12px}
+.about h2{font-size:22px;margin:0 0 8px}
+.about p{margin:0 0 10px;text-indent:1.5em}
+.about h2:not(:first-child){margin-top:26px}
+.about table{width:100%;border-collapse:collapse;border-top:2px solid var(--ink);margin:0 0 10px;font-size:15px}
+.about th,.about td{border-bottom:1px solid var(--line);padding:6px 10px 6px 0;text-align:left;vertical-align:top}
+.about ul{margin:0 0 10px;padding-left:1.2em}
+.pred{display:flex;flex-direction:column;align-items:flex-start}
+dialog{background:var(--bg);color:var(--ink);border:0;border-left:3px solid var(--ink);padding:0;margin:0 0 0 auto;width:min(480px,100%);max-width:100%;height:100%;max-height:100%}
+dialog::backdrop{background:#0008}
+.card{padding:16px 20px}
+.top{display:flex;gap:18px;align-items:center;border-bottom:5px double var(--ink);padding-bottom:10px}
+.top strong{font-size:56px;line-height:1;width:100px;height:104px;flex:none;display:grid;place-items:center;background:var(--c);border:1px solid var(--ink)}
+.top h3{margin:0;font-size:25px;line-height:1.15}
+.top p{margin:4px 0 0;font-size:14px;font-style:italic}
+.fact{margin:14px 0 0;font-size:17px}
+.fact b{margin-right:.4em}
+.fact b::after{content:'.'}
+.atom{display:block;width:100%;max-width:250px;margin:12px auto 4px}
+.atom>circle:not(.orbit){fill:var(--c);stroke:var(--ink)}
+.atom .orbit{fill:none;stroke:var(--ink);stroke-width:.8}
+.atom .e{fill:var(--ink)}
+.atom g{transform-origin:125px 125px;animation:spin linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.shells{text-align:center;font-size:14px;font-style:italic;margin:0 0 12px}
+dl{margin:0;border-top:2px solid var(--ink)}
+dl div{display:flex;justify-content:space-between;gap:16px;padding:6px 0;border-bottom:1px solid var(--line)}
+dt{color:var(--muted)}
+dd{margin:0;text-align:right;overflow-wrap:anywhere;min-width:0}
+.nav{display:flex;justify-content:space-between;position:sticky;bottom:0;background:var(--bg);padding:8px 20px;border-top:2px solid var(--ink)}
+.nav button{min-width:56px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Таблиця Менделєєва</h1>
+</header>
+<div class="controls">
+  <input type="search" id="q" autocomplete="off" placeholder="Пошук: залізо, Fe або 26" aria-label="Пошук елемента">
+  <select id="mode" aria-label="Розфарбування"><option value="cat">Колір: групи елементів</option><option value="state">Колір: агрегатний стан</option><option value="en">Колір: електронегативність</option></select>
+  <button id="game">Гра «Знайди елемент»</button>
+  <button id="fit" aria-pressed="false">Уся таблиця</button>
+</div>
+<div class="temp" id="tempbox" hidden>
+  <label for="t" id="tl">25 °C</label>
+  <input type="range" id="t" min="-273" max="6000" value="25" step="1">
+  <button data-temp="-200">−200</button><button data-temp="25">25</button><button data-temp="1000">1000</button><button data-temp="3000">3000</button>
+</div>
+
+<div class="legend" id="legend"></div>
+<div class="quiz" id="quiz" hidden><span>Знайдіть: <b id="target"></b></span><span id="score"></span><span id="fb" role="status"></span><button id="stop">Закінчити</button></div>
+
+<p class="hint">Гортайте таблицю вбік. Натисніть на елемент, щоб відкрити картку.</p>
+<div class="scroll" id="scroll"><div class="wrap"><div class="grid" id="grid"></div></div></div>
+
+<section class="about">
+  <h2>Періодичний закон</h2>
+  <p>Д. І. Менделєєв відкрив періодичний закон у 1869 році. Сучасне формулювання: властивості елементів та їхніх сполук періодично залежать від заряду ядра атома.</p>
+  <p>Горизонтальні ряди називаються періодами, вертикальні стовпці групами. В елементів однієї головної групи зазвичай однакова кількість електронів на зовнішньому шарі, тому їхні властивості схожі.</p>
+  <p>Менделєєв залишив у таблиці порожні місця та передбачив властивості ще не відкритих елементів. Три передбачення підтвердилися протягом 17 років:</p>
+  <div class="pred"><button data-z="31">екаалюміній → галій, 1875</button><button data-z="21">екабор → скандій, 1879</button><button data-z="32">екасиліцій → германій, 1886</button></div>
+
+  <h2>Дмитро Менделєєв</h2>
+  <p>Народився 1834 року в Тобольську, помер 1907 року. Періодичну таблицю він склав 1869 року, коли писав підручник «Основи хімії». Учений розташував елементи за зростанням атомної маси та помітив, що їхні властивості повторюються. На його честь названо елемент № 101, Менделевій.</p>
+
+  <h2>Як змінюються властивості</h2>
+  <p>Для елементів головних підгруп можна помітити такі закономірності:</p>
+  <table>
+    <tr><th>Властивість</th><th>У періоді зліва направо</th><th>У групі зверху вниз</th></tr>
+    <tr><td>Радіус атома</td><td>зменшується</td><td>збільшується</td></tr>
+    <tr><td>Електронегативність</td><td>зростає</td><td>зменшується</td></tr>
+    <tr><td>Металічні властивості</td><td>слабшають</td><td>посилюються</td></tr>
+    <tr><td>Неметалічні властивості</td><td>посилюються</td><td>слабшають</td></tr>
+  </table>
+
+  <h2>Родини елементів</h2>
+  <ul>
+    <li><b>Лужні метали</b> м’які та дуже активні, бурхливо реагують з водою.</li>
+    <li><b>Лужноземельні метали</b> теж активні, але спокійніші за лужні.</li>
+    <li><b>Галогени</b> є активними неметалами, з металами утворюють солі.</li>
+    <li><b>Благородні гази</b> майже не вступають у реакції, бо їхній зовнішній електронний шар заповнений.</li>
+    <li><b>Лантаноїди та актиноїди</b> винесені під таблицю, щоб вона не була занадто широкою.</li>
+  </ul>
+
+  <h2>Елементи в тілі людини</h2>
+  <p>Приблизний вміст за масою:</p>
+  <table>
+    <tr><td>Оксиген</td><td>65 %</td></tr>
+    <tr><td>Карбон</td><td>18 %</td></tr>
+    <tr><td>Гідроген</td><td>10 %</td></tr>
+    <tr><td>Нітроген</td><td>3 %</td></tr>
+    <tr><td>Кальцій</td><td>1,5 %</td></tr>
+    <tr><td>Фосфор</td><td>1 %</td></tr>
+  </table>
+
+  <h2>Елементи в надрах України</h2>
+  <ul>
+    <li><b>Залізні руди:</b> Криворізький басейн.</li>
+    <li><b>Марганцеві руди:</b> Нікопольський басейн.</li>
+    <li><b>Титанові руди:</b> Житомирська область.</li>
+    <li><b>Графіт (Карбон):</b> Заваллівське родовище в Кіровоградській області.</li>
+    <li><b>Сірка:</b> Прикарпаття.</li>
+    <li><b>Кам’яна сіль (Натрій і Хлор):</b> Донеччина та Закарпаття.</li>
+  </ul>
+</section>
+</main>
+
+<dialog id="dlg">
+  <div class="card" id="card"></div>
+  <div class="nav"><button id="prev" aria-label="Попередній елемент">←</button><button id="close" autofocus>Закрити</button><button id="next" aria-label="Наступний елемент">→</button></div>
+</dialog>
+
+<script>
+// символ|назва|атомна маса|t плавлення|t кипіння|електронегативність|застосування|цікавий факт
+const RAW=`H|Гідроген|1.008|-259.2|-252.9|2.20|Ракетне паливо, виробництво амоніаку|Найпоширеніший елемент у Всесвіті: близько трьох чвертей маси звичайної речовини.
+He|Гелій|4.0026||-268.9||Повітряні кулі, охолодження томографів|Спочатку його виявили на Сонці (1868 рік), і лише згодом на Землі.
+Li|Літій|6.94|180.5|1342|0.98|Акумулятори телефонів та електромобілів|Найлегший метал: він плаває не тільки у воді, а й у гасі.
+Be|Берилій|9.0122|1287|2469|1.57|Легкі сплави, вікна рентгенівських трубок|Колись його називали «глюціній», бо солі солодкі на смак. Вони дуже отруйні.
+B|Бор|10.81|2076|3927|2.04|Термостійке скло, борна кислота|Кубічний нітрид бору за твердістю поступається майже тільки алмазу.
+C|Карбон|12.011|3642|3642|2.55|Алмаз і графіт, основа всієї органіки|Алмаз і графіт складаються з тих самих атомів, але один дуже твердий, а другий м’який.
+N|Нітроген|14.007|-210.0|-195.8|3.04|78 % повітря, добрива|Рідкий азот такий холодний (−196 °C), що квітка в ньому стає крихкою, як скло.
+O|Оксиген|15.999|-218.8|-183.0|3.44|Дихання і горіння, медицина|Рідкий кисень має блакитний колір і притягується магнітом.
+F|Флуор|18.998|-219.7|-188.1|3.98|Зубні пасти (фториди), тефлон|Настільки активний, що в ньому може горіти навіть вода.
+Ne|Неон|20.180|-248.6|-246.0||Неонові вивіски|Сам неон світиться червоно-оранжевим. Інші кольори вивісок дають інші гази та покриття.
+Na|Натрій|22.990|97.8|883|0.93|Кухонна сіль, вуличні лампи|Такий м’який метал, що його можна різати ножем.
+Mg|Магній|24.305|650|1090|1.31|Легкі сплави, входить до хлорофілу|Горить сліпучо-білим полум’ям, тому його використовували в перших фотоспалахах.
+Al|Алюміній|26.982|660.3|2470|1.61|Літаки, банки, фольга|У XIX столітті алюміній коштував дорожче за золото.
+Si|Силіцій|28.085|1414|3265|1.90|Мікросхеми, сонячні батареї, скло|Другий за поширеністю елемент земної кори після Оксигену.
+P|Фосфор|30.974|44.2|280.5|2.19|Добрива, сірникові коробки, ДНК|Відкритий 1669 року алхіміком, який випарював сечу в пошуках філософського каменя.
+S|Сульфур|32.06|115.2|444.6|2.58|Сульфатна кислота, гума|Горить гарним синім полум’ям.
+Cl|Хлор|35.45|-101.5|-34.0|3.16|Знезараження води, ПВХ|Назва походить від грецького слова «жовто-зелений», за кольором газу.
+Ar|Аргон|39.95|-189.3|-185.8||Зварювання, заповнення ламп|У повітрі його майже 1 %, набагато більше, ніж вуглекислого газу.
+K|Калій|39.098|63.5|759|0.82|Добрива, робота серця і нервів|Банани містять калій, тому вони зовсім трохи радіоактивні.
+Ca|Кальцій|40.078|842|1484|1.00|Кістки, зуби, крейда і вапняк|Найпоширеніший метал в організмі людини.
+Sc|Скандій|44.956|1541|2836|1.36|Міцні алюмінієві сплави|Менделєєв описав його властивості ще до відкриття.
+Ti|Титан|47.867|1668|3287|1.54|Авіація, медичні імплантати|Міцний, як деякі сталі, але набагато легший за них.
+V|Ванадій|50.942|1910|3407|1.63|Інструментальна сталь|Названий на честь скандинавської богині краси Ванадіс.
+Cr|Хром|51.996|1907|2671|1.66|Нержавна сталь, хромування|Рубін червоний, а смарагд зелений завдяки домішкам хрому.
+Mn|Манган|54.938|1246|2061|1.55|Міцна сталь, батарейки|В Україні, біля Нікополя, є одне з найбільших у світі родовищ марганцевих руд.
+Fe|Ферум|55.845|1538|2862|1.83|Сталь і чавун, гемоглобін крові|Ядро Землі складається переважно із заліза.
+Co|Кобальт|58.933|1495|2927|1.88|Акумулятори, синє скло, вітамін B12|Назва походить від німецького «кобольд», так звали злого гірського духа.
+Ni|Нікол|58.693|1455|2913|1.91|Монети, нержавна сталь|Залізні метеорити містять помітну кількість нікелю.
+Cu|Купрум|63.546|1085|2562|1.90|Електричні дроти|Статуя Свободи вкрита міддю, а зеленою вона стала через наліт.
+Zn|Цинк|65.38|419.5|907|1.65|Захист сталі від іржі, латунь|Потрібен людині для імунітету та загоєння ран.
+Ga|Галій|69.723|29.8|2400|1.81|Світлодіоди, мікросхеми|Ложка з галію розтане в гарячому чаї.
+Ge|Германій|72.630|938|2833|2.01|Оптика приладів нічного бачення|Перший у світі транзистор (1947 рік) був германієвим.
+As|Арсен|74.922|614|614|2.18|Напівпровідники; отруйний|Під час нагрівання переходить із твердого стану одразу в газ.
+Se|Селен|78.971|221|685|2.55|Фотоелементи, мікроелемент у їжі|Названий на честь Селени, грецької богині Місяця.
+Br|Бром|79.904|-7.2|58.8|2.96|Ліки, вогнезахисні суміші|Єдиний неметал, рідкий за кімнатної температури.
+Kr|Криптон|83.798|-157.4|-153.2|3.00|Яскраві лампи та лазери|З 1960 до 1983 року метр визначали за довжиною хвилі світла криптону.
+Rb|Рубідій|85.468|39.3|688|0.82|Атомні годинники|Назва означає «темно-червоний», за кольором ліній у спектрі.
+Sr|Стронцій|87.62|777|1382|0.95|Червоний колір феєрверків|Названий на честь шотландського села Стронтіан.
+Y|Ітрій|88.906|1526|3345|1.22|Лазери, світлодіоди|На честь шведського села Ітербю названо чотири елементи: Ітрій, Ітербій, Тербій та Ербій.
+Zr|Цирконій|91.224|1855|4409|1.33|Оболонки палива реакторів, кераміка|Кристали діоксиду цирконію (фіаніти) дуже схожі на діаманти.
+Nb|Ніобій|92.906|2477|4744|1.6|Надпровідні магніти|Названий на честь Ніоби, доньки Тантала з грецьких міфів.
+Mo|Молібден|95.95|2623|4639|2.16|Жароміцна сталь|Потрібен бактеріям, які засвоюють азот із повітря.
+Tc|Технецій|[97]|2157|4265|1.9|Медична діагностика|Перший елемент, одержаний штучно (1937 рік).
+Ru|Рутеній|101.07|2334|4150|2.2|Електроніка, каталізатори|Назва походить від латинського слова Ruthenia, тобто Русь.
+Rh|Родій|102.91|1964|3695|2.28|Автомобільні каталізатори|Один із найрідкісніших і найдорожчих металів.
+Pd|Паладій|106.42|1555|2963|2.20|Каталізатори, ювелірні сплави|Може поглинути водню в сотні разів більше за власний об’єм.
+Ag|Аргентум|107.87|961.8|2162|1.93|Прикраси, контакти, дзеркала|Проводить електричний струм найкраще з усіх металів.
+Cd|Кадмій|112.41|321|767|1.69|Акумулятори, жовті пігменти|Жовту фарбу з кадмію любили художники-імпресіоністи.
+In|Індій|114.82|156.6|2072|1.78|Сенсорні екрани|Якщо зігнути брусок індію, почується тихе потріскування, «крик індію».
+Sn|Станум|118.71|231.9|2602|1.96|Припій, бронза, консервні банки|На морозі біле олово може розсипатися в сірий порошок. Це «олов’яна чума».
+Sb|Стибій|121.76|630.6|1587|2.05|Сплави для акумуляторів|У давнину його сполуками фарбували брови та підводили очі.
+Te|Телур|127.60|449.5|988|2.1|Сонячні панелі|Якщо телур потрапить в організм, від людини довго пахне часником.
+I|Іод|126.90|113.7|184.3|2.66|Антисептик, гормони щитоподібної залози|Під час нагрівання утворює красиву фіолетову пару.
+Xe|Ксенон|131.29|-111.8|-108.1|2.6|Фари, іонні двигуни|Саме з ксеноном 1962 року одержали першу сполуку благородного газу.
+Cs|Цезій|132.91|28.4|671|0.79|Еталон секунди в атомних годинниках|Плавиться вже за 28 °C, майже як шоколад у руці.
+Ba|Барій|137.33|727|1845|0.89|Рентген шлунка (барій сульфат)|Назва означає «важкий», хоча сам метал доволі легкий.
+La|Лантан|138.91|920|3464|1.10|Об’єктиви камер|Назва означає «прихований»: він довго ховався в мінералах церію.
+Ce|Церій|140.12|799|3443|1.12|Кремені запальничок, полірування скла|У земній корі його більше, ніж свинцю.
+Pr|Празеодим|140.91|931|3520|1.13|Магніти, жовто-зелене скло|Назва означає «зелений близнюк».
+Nd|Неодим|144.24|1016|3074|1.14|Потужні магніти в навушниках|Неодимовий магніт утримує вантаж у сотні разів важчий за себе.
+Pm|Прометій|[145]|1042|3000||Атомні батарейки|У всій земній корі одночасно є менше кілограма цього елемента.
+Sm|Самарій|150.36|1072|1794|1.17|Жаростійкі магніти|Назва мінералу, з якого його добули, вшановує гірничого інженера Самарського.
+Eu|Європій|151.96|822|1529||Люмінофори, захист банкнот|Світіння сполук європію допомагає перевіряти справжність банкнот євро.
+Gd|Гадоліній|157.25|1313|3273|1.20|Контраст для МРТ|У прохолоді притягується магнітом, а вище 20 °C майже втрачає цю властивість.
+Tb|Тербій|158.93|1356|3230||Зелені люмінофори|Деякі сплави з тербієм змінюють розміри в магнітному полі.
+Dy|Диспрозій|162.50|1412|2567|1.22|Магніти електромобілів|Назва з грецької означає «важкодоступний».
+Ho|Гольмій|164.93|1474|2700|1.23|Медичні лазери|Має одні з найсильніших магнітних властивостей серед елементів.
+Er|Ербій|167.26|1529|2868|1.24|Підсилювачі в оптоволокні|Його сполуки рожеві, ними забарвлюють скло.
+Tm|Тулій|168.93|1545|1950|1.25|Портативний рентген, лазери|Один із найрідкісніших лантаноїдів.
+Yb|Ітербій|173.05|824|1196||Лазери, точні годинники|Атомні годинники на ітербії є одними з найточніших у світі.
+Lu|Лютецій|174.97|1663|3402|1.27|Детектори в томографах|Названий на честь Лютеції, давньої назви Парижа.
+Hf|Гафній|178.49|2233|4603|1.3|Процесори, реактори|Названий на честь Копенгагена, латиною Hafnia.
+Ta|Тантал|180.95|3017|5458|1.5|Конденсатори в телефонах|Не реагує з рідинами тіла, тому з нього роблять імплантати.
+W|Вольфрам|183.84|3422|5555|2.36|Нитки ламп, тверді сплави|Найтугоплавкіший метал: плавиться лише за 3422 °C.
+Re|Реній|186.21|3186|5596|1.9|Лопатки реактивних двигунів|Один з останніх відкритих стабільних елементів (1925 рік).
+Os|Осмій|190.23|3033|5012|2.2|Найгустіший метал; тверді сплави|Кубик осмію з ребром 10 см важить понад 22 кг.
+Ir|Іридій|192.22|2446|4428|2.20|Свічки запалювання, тиглі|Шар глини, багатий на іридій, є слідом астероїда часів вимирання динозаврів.
+Pt|Платина|195.08|1768|3825|2.28|Каталізатори, прикраси|Назва походить від іспанського слова, що означає «срібельце».
+Au|Аурум|196.97|1064|2856|2.54|Прикраси, контакти електроніки|З одного грама золота можна витягнути дріт завдовжки понад 2 км.
+Hg|Меркурій|200.59|-38.8|356.7|2.00|Лампи, старі термометри; отруйна|Залізна гайка не тоне в ртуті, а плаває на поверхні.
+Tl|Талій|204.38|304|1473|1.62|Інфрачервона оптика; отруйний|Назва означає «зелена гілка», за яскраво-зеленою лінією у спектрі.
+Pb|Плюмбум|207.2|327.5|1749|1.87|Акумулятори, захист від радіації|У Стародавньому Римі зі свинцю робили водогінні труби.
+Bi|Бісмут|208.98|271.4|1564|2.02|Ліки, легкоплавкі сплави|Його кристали переливаються всіма кольорами веселки.
+Po|Полоній|[209]|254|962|2.0|Джерело альфа-частинок, зняття статичного заряду|Названий на честь Польщі, батьківщини Марії Кюрі.
+At|Астат|[210]|||2.2|Вивчають для лікування пухлин|Один із найрідкісніших природних елементів: у земній корі його менше грама.
+Rn|Радон|[222]|-71|-61.7||Радіоактивний газ, накопичується в підвалах|Природний радіоактивний газ, майже у 8 разів важчий за повітря.
+Fr|Францій|[223]|||0.7|Вкрай нестійкий, наукові досліди|Названий на честь Франції. Навіть найстійкіший його ізотоп живе лічені хвилини.
+Ra|Радій|[226]|700|1737|0.9|Раніше у світних фарбах|Марія та П’єр Кюрі добували його з тонн уранової руди.
+Ac|Актиній|[227]|1050|3200|1.1|Променева терапія (дослідження)|Настільки радіоактивний, що світиться в темряві блакитним.
+Th|Торій|232.04|1750|4788|1.3|Можливе паливо реакторів|Названий на честь Тора, скандинавського бога грому.
+Pa|Протактиній|231.04|1568|4027|1.5|Наукові дослідження|Назва означає «попередник актинію»: після розпаду він перетворюється на актиній.
+U|Уран|238.03|1132|4131|1.38|Паливо атомних електростанцій|1 кг урану-235 дає стільки енергії, як тисячі тонн вугілля.
+Np|Нептуній|[237]|644|3902|1.36|Детектори нейтронів|Названий на честь Нептуна, планети, наступної після Урана.
+Pu|Плутоній|[244]|639|3228|1.28|Паливо для атомних реакторів|Тепло плутонію живить марсохід Curiosity.
+Am|Америцій|[243]|1176|2011|1.13|Датчики диму|Названий на честь Америки, так само як Європій на честь Європи.
+Cm|Кюрій|[247]|1345|3110|1.28|Прилади марсоходів|Названий на честь Марії та П’єра Кюрі.
+Bk|Берклій|[247]|986|2627|1.3|Одержання важчих елементів|Названий на честь міста Берклі в Каліфорнії.
+Cf|Каліфорній|[251]|900|1470|1.3|Джерело нейтронів|Один мікрограм каліфорнію-252 випускає понад 2 мільйони нейтронів за секунду.
+Es|Ейнштейній|[252]|860|996|1.3|Наукові дослідження|Уперше знайдений у пилу після вибуху водневої бомби 1952 року.
+Fm|Фермій|[257]||||Наукові дослідження|Теж виявлений після водневого вибуху 1952 року. Названий на честь Енріко Фермі.
+Md|Менделєвій|[258]||||Лише наукові дослідження|Відкриваючи його 1955 року, вчені отримали лише 17 атомів. Названий на честь Менделєєва.
+No|Нобелій|[259]||||Лише наукові дослідження|За першість у його відкритті сперечалися кілька лабораторій. Названий на честь Нобеля.
+Lr|Лоуренсій|[266]||||Лише наукові дослідження|Названий на честь Ернеста Лоуренса, винахідника циклотрона.
+Rf|Резерфордій|[267]||||Лише наукові дослідження|Перший із надважких елементів після актиноїдів. Названий на честь Резерфорда.
+Db|Дубній|[268]||||Лише наукові дослідження|За право назвати його сперечалися вчені СРСР і США. Назва вшановує місто Дубна.
+Sg|Сиборгій|[269]||||Лише наукові дослідження|Гленн Сиборг один із небагатьох, на чию честь назвали елемент ще за життя.
+Bh|Борій|[270]||||Лише наукові дослідження|Надійно одержаний 1981 року. Названий на честь Нільса Бора.
+Hs|Гасій|[269]||||Лише наукові дослідження|Уперше синтезований 1984 року й названий на честь німецької землі Гессен.
+Mt|Мейтнерій|[278]||||Лише наукові дослідження|1982 року вдалося зафіксувати лише один його атом. Названий на честь Лізи Мейтнер.
+Ds|Дармштадтій|[281]||||Лише наукові дослідження|Синтезований 1994 року й названий на честь міста Дармштадт.
+Rg|Рентгеній|[282]||||Лише наукові дослідження|Одержаний 1994 року, майже через 100 років після відкриття рентгенівських променів.
+Cn|Коперницій|[285]||||Лише наукові дослідження|Назву офіційно оголосили 19 лютого 2010 року, в день народження Коперника.
+Nh|Ніхоній|[286]||||Лише наукові дослідження|Перший елемент, відкритий в Азії. Назва походить від слова «Ніхон», тобто Японія.
+Fl|Флеровій|[289]||||Лише наукові дослідження|Одержаний у Дубні. Названий на честь лабораторії імені Фльорова.
+Mc|Московій|[290]||||Лише наукові дослідження|Уперше синтезований 2003 року в Дубні. Названий на честь Московської області.
+Lv|Ліверморій|[293]||||Лише наукові дослідження|Його атоми живуть лише частки секунди.
+Ts|Теннессін|[294]||||Лише наукові дослідження|Один з останніх одержаних елементів (2010 рік). Названий на честь штату Теннессі.
+Og|Оганесон|[294]||||Лише наукові дослідження|Названий на честь фізика Юрія Оганесяна ще за його життя.`;
+
+const num=s=>s===''?null:+s;
+const EL=RAW.split('\n').map((l,i)=>{const p=l.split('|');return{z:i+1,s:p[0],ua:p[1],m:p[2],mp:num(p[3]),bp:num(p[4]),en:num(p[5]),use:p[6],fact:p[7]}});
+
+const CATS={al:['Лужні метали',[3,11,19,37,55,87]],ae:['Лужноземельні',[4,12,20,38,56,88]],tm:['Перехідні метали',[]],pm:['Інші метали',[13,31,49,50,81,82,83,84]],md:['Напівметали',[5,14,32,33,51,52]],nm:['Неметали',[1,6,7,8,15,16,34]],hg:['Галогени',[9,17,35,53,85]],ng:['Благородні гази',[2,10,18,36,54,86]],ln:['Лантаноїди',[]],ac:['Актиноїди',[]],uk:['Мало вивчені',[109,110,111,112,113,114,115,116,117,118]]};
+function catOf(z){if(z>=57&&z<=71)return'ln';if(z>=89&&z<=103)return'ac';for(const k in CATS)if(CATS[k][1].includes(z))return k;return'tm'}
+function place(z){
+  if(z===1)return[1,1];if(z===2)return[1,18];
+  if(z<=10)return[2,z<=4?z-2:z+8];
+  if(z<=18)return[3,z<=12?z-10:z];
+  if(z<=36)return[4,z-18];
+  if(z<=54)return[5,z-36];
+  if(z>=57&&z<=71)return[9,z-54];
+  if(z>=89&&z<=103)return[10,z-86];
+  if(z<=86)return[6,z<=56?z-54:z-68];
+  return[7,z<=88?z-86:z-100];
+}
+
+const ORDER='1s 2s 2p 3s 3p 4s 3d 4p 5s 4d 5p 6s 4f 5d 6p 7s 5f 6d 7p'.split(' ');
+const CAP={s:2,p:6,d:10,f:14};
+const EXC={24:{'4s':1,'3d':5},29:{'4s':1,'3d':10},41:{'5s':1,'4d':4},42:{'5s':1,'4d':5},44:{'5s':1,'4d':7},45:{'5s':1,'4d':8},46:{'5s':0,'4d':10},47:{'5s':1,'4d':10},57:{'4f':0,'5d':1},58:{'4f':1,'5d':1},64:{'4f':7,'5d':1},78:{'6s':1,'5d':9},79:{'6s':1,'5d':10},89:{'5f':0,'6d':1},90:{'5f':0,'6d':2},91:{'5f':2,'6d':1},92:{'5f':3,'6d':1},93:{'5f':4,'6d':1},96:{'5f':7,'6d':1},103:{'6d':0,'7p':1}};
+function config(z){const c={};let left=z;for(const o of ORDER){if(!left)break;const n=Math.min(left,CAP[o[1]]);c[o]=n;left-=n}Object.assign(c,EXC[z]||{});return c}
+function shells(z){const r=[];for(const[o,n]of Object.entries(config(z))){if(n)r[+o[0]-1]=(r[+o[0]-1]||0)+n}return Array.from(r,x=>x||0)}
+function configHTML(z){
+  const c=config(z);const core=[86,54,36,18,10,2].find(g=>g<z);
+  const base=core?config(core):{};
+  const rest=Object.keys(c).filter(o=>c[o]&&!(o in base)).sort((a,b)=>a[0]-b[0]||'spdf'.indexOf(a[1])-'spdf'.indexOf(b[1]));
+  return(core?'['+EL[core-1].s+'] ':'')+rest.map(o=>o+'<sup>'+c[o]+'</sup>').join(' ');
+}
+function stateOf(e,t){
+  if(e.mp===null&&e.bp===null)return null;
+  if(e.bp!==null&&t>=e.bp)return'g';
+  if(e.mp===null)return'l';
+  return t>=e.mp?'l':'s';
+}
+
+const T={st:{s:'Твердий',l:'Рідкий',g:'Газ',u:'Немає даних'},num:'Порядковий номер',mass:'Атомна маса',pg:'Період / група',block:'Блок',cfg:'Електронна формула',at:'За',mp:'Плавлення',bp:'Кипіння',sub:'Сублімація',en:'Електронегативність',use:'Застосування',fact:'Цікавий факт',nd:'немає даних',shells:'Електрони за шарами',score:'Правильно',yes:'Правильно!',no:'Це',calc:' (розрахункова)'};
+const ALT={H:'водень',C:'вуглець',N:'азот',O:'кисень',F:'фтор',Si:'кремній',S:'сірка',Mn:'марганець',Fe:'залізо',Ni:'нікель',Cu:'мідь',As:'миш’як',Ag:'срібло',Sn:'олово',Sb:'сурма',I:'йод',Au:'золото',Hg:'ртуть',Pb:'свинець',Bi:'вісмут'};
+
+const $=id=>document.getElementById(id);
+const S={mode:'cat',cat:null,t:25,q:'',fit:false};
+let quiz=null,open=1;
+const nm=e=>e.ua;
+const stColor={s:'--tm',l:'--nm',g:'--al',u:'--uk'};
+const ROMAN=['IA','IIA','IIIB','IVB','VB','VIB','VIIB','VIIIB','VIIIB','VIIIB','IB','IIB','IIIA','IVA','VA','VIA','VIIA','VIIIA'];
+
+const cells=EL.map(e=>{
+  const b=document.createElement('button');const[r,c]=place(e.z);
+  b.className='el';b.style.gridRow=r;b.style.gridColumn=c;
+  b.onclick=()=>quiz?answer(e):show(e.z);
+  $('grid').appendChild(b);return b;
+});
+for(const[r,txt]of[[6,'57–71'],[7,'89–103']]){const d=document.createElement('div');d.className='ph';d.textContent=txt;d.style.gridRow=r;d.style.gridColumn=3;$('grid').appendChild(d)}
+
+const norm=x=>x.toLowerCase().replace(/[’'ʼ`]/g,'');
+function match(e){
+  const q=norm(S.q.trim());if(!q)return true;
+  if(/^\d+$/.test(q))return e.z===+q;
+  return norm(e.s)===q||norm(e.ua).startsWith(q)||norm(ALT[e.s]||'').startsWith(q);
+}
+function paint(){
+  EL.forEach((e,i)=>{
+    const b=cells[i];let c='var(--'+catOf(e.z)+')';
+    if(!quiz&&S.mode==='state')c='var('+stColor[stateOf(e,S.t)||'u']+')';
+    if(!quiz&&S.mode==='en'&&e.en!==null){const k=(e.en-0.7)/3.28*100;c=k<50?`color-mix(in srgb,var(--hg) ${k*2}%,var(--uk))`:`color-mix(in srgb,var(--al) ${(k-50)*2}%,var(--hg))`}
+    if(!quiz&&S.mode==='en'&&e.en===null)c='var(--line)';
+    b.style.setProperty('--c',c);
+    b.classList.toggle('dim',!quiz&&(!match(e)||(S.mode==='cat'&&S.cat!==null&&S.cat!==catOf(e.z))));
+  });
+}
+function legend(){
+  const L=$('legend');L.innerHTML='';L.hidden=!!quiz;
+  const chip=(text,color,key)=>{const b=document.createElement('button');b.textContent=text;b.style.setProperty('--c','var('+color+')');
+    if(key){b.setAttribute('aria-pressed',S.cat===key);b.onclick=()=>{S.cat=S.cat===key?null:key;legend();paint()}}else b.disabled=true;L.appendChild(b)};
+  if(S.mode==='cat')for(const k in CATS)chip(CATS[k][0],'--'+k,k);
+  else if(S.mode==='state')for(const k of'slgu')chip(T.st[k],stColor[k]);
+  else L.innerHTML='<span class="scale">0,7<i></i>3,98</span>';
+}
+function render(){
+  $('q').value=S.q;$('mode').value=S.mode;
+  $('fit').setAttribute('aria-pressed',S.fit);$('scroll').classList.toggle('fit',S.fit);
+  $('t').value=S.t;$('tl').textContent=S.t+' °C';$('tempbox').hidden=S.mode!=='state'||!!quiz;
+  EL.forEach((e,i)=>{cells[i].innerHTML=`<small>${e.z}</small><strong>${e.s}</strong><span>${nm(e)}</span>`;cells[i].setAttribute('aria-label',quiz?e.s:e.z+' '+nm(e))});
+  legend();paint();quizText();
+  if($('dlg').open)show(open);
+}
+
+function atom(e){
+  const sh=shells(e.z);let svg=`<svg class="atom" viewBox="0 0 250 250" role="img" aria-label="${T.shells}: ${sh.join(', ')}"><circle cx="125" cy="125" r="22" fill="var(--c)"/><text x="125" y="132" text-anchor="middle" font-size="20" font-weight="700" fill="var(--ink)">${e.s}</text>`;
+  sh.forEach((n,i)=>{const r=34+i*14;svg+=`<circle class="orbit" cx="125" cy="125" r="${r}"/><g style="animation-duration:${10+i*5}s">`;
+    for(let k=0;k<n;k++){const a=2*Math.PI*k/n;svg+=`<circle class="e" cx="${(125+r*Math.cos(a)).toFixed(1)}" cy="${(125+r*Math.sin(a)).toFixed(1)}" r="3.4"/>`}
+    svg+='</g>'});
+  return svg+'</svg>';
+}
+function show(z){
+  open=z;const e=EL[z-1],t=T,[r,c]=place(z),f=r>7;
+  const period=f?r-3:r,group=f?'—':c+' ('+ROMAN[c-1]+')';
+  const block=f?'f':(z===2||c<=2)?'s':c<=12?'d':'p';
+  const deg=v=>v===null?t.nd:String(v).replace('.',',').replace('-','−')+' °C';
+  const temp=(z===6||z===33)?`<div><dt>${t.sub}</dt><dd>${deg(e.mp)}</dd></div>`:`<div><dt>${t.mp}</dt><dd>${z===2?'—':deg(e.mp)}</dd></div><div><dt>${t.bp}</dt><dd>${deg(e.bp)}</dd></div>`;
+  const at=S.mode==='state'?S.t:25;
+  $('card').style.setProperty('--c','var(--'+catOf(z)+')');
+  $('card').innerHTML=`<div class="top"><strong>${e.s}</strong><div><h3>${e.ua}${ALT[e.s]?' ('+ALT[e.s]+')':''}</h3><p>${t.num}: ${z}<br>${CATS[catOf(z)][0]}</p></div></div><p class="fact"><b>${t.fact}</b>${e.fact}</p>${atom(e)}<p class="shells">${t.shells}: ${shells(z).join(' · ')}</p><dl><div><dt>${t.mass}</dt><dd>${e.m.replace('.',',')}</dd></div><div><dt>${t.pg}</dt><dd>${period} / ${group}</dd></div><div><dt>${t.block}</dt><dd>${block}</dd></div><div><dt>${t.cfg}</dt><dd>${configHTML(z)}${z>=104?t.calc:''}</dd></div><div><dt>${t.at} ${at} °C</dt><dd>${t.st[stateOf(e,at)||'u']}</dd></div>${temp}<div><dt>${t.en}</dt><dd>${e.en===null?t.nd:String(e.en).replace('.',',')}</dd></div><div><dt>${t.use}</dt><dd>${e.use}</dd></div></dl>`;
+  $('prev').disabled=z===1;$('next').disabled=z===118;
+  if(!$('dlg').open)$('dlg').showModal();
+}
+
+const POOL=[...Array.from({length:36},(_,i)=>i+1),47,50,53,56,74,78,79,80,82,92];
+function quizText(){
+  $('quiz').hidden=!quiz;if(!quiz)return;
+  $('target').textContent=nm(EL[quiz.z-1]);
+  $('score').textContent=T.score+': '+quiz.ok+' / '+quiz.all;
+}
+function ask(){let z;do{z=POOL[Math.random()*POOL.length|0]}while(z===quiz.z);quiz.z=z}
+function answer(e){
+  const good=e.z===quiz.z;quiz.all++;if(good)quiz.ok++;
+  cells.forEach(c=>c.classList.remove('right','wrong'));
+  cells[e.z-1].classList.add(good?'right':'wrong');
+  $('fb').textContent=good?T.yes:T.no+': '+nm(e);
+  $('fb').style.color=good?'var(--ok)':'var(--bad)';
+  if(good)ask();
+  quizText();
+}
+function setQuiz(on){
+  quiz=on?{z:0,ok:0,all:0}:null;if(on)ask();
+  $('fb').textContent='';cells.forEach(c=>c.classList.remove('right','wrong'));
+  $('scroll').classList.toggle('quizzing',on);render();
+}
+
+$('q').oninput=()=>{S.q=$('q').value;paint();
+  if(S.q&&$('scroll').scrollWidth>$('scroll').clientWidth){const i=EL.findIndex(match);if(i>=0)$('scroll').scrollLeft=cells[i].offsetLeft-$('scroll').clientWidth/2}};
+$('q').onkeydown=ev=>{if(ev.key==='Enter'&&S.q){const e=EL.find(match);if(e){ev.preventDefault();show(e.z)}}};
+$('mode').onchange=()=>{S.mode=$('mode').value;S.cat=null;render()};
+$('t').oninput=()=>{S.t=+$('t').value;$('tl').textContent=S.t+' °C';paint()};
+document.querySelectorAll('[data-temp]').forEach(b=>b.onclick=()=>{S.t=+b.dataset.temp;render()});
+document.querySelectorAll('.pred button').forEach(b=>b.onclick=()=>show(+b.dataset.z));
+$('fit').onclick=()=>{S.fit=!S.fit;render()};
+$('game').onclick=()=>{setQuiz(true);$('quiz').scrollIntoView({block:'start'})};
+$('stop').onclick=()=>setQuiz(false);
+$('prev').onclick=()=>show(Math.max(1,open-1));
+$('next').onclick=()=>show(Math.min(118,open+1));
+$('close').onclick=()=>$('dlg').close();
+$('dlg').onclick=ev=>{if(ev.target===$('dlg'))$('dlg').close()};
+addEventListener('keydown',ev=>{if(!$('dlg').open)return;if(ev.key==='ArrowLeft')$('prev').click();if(ev.key==='ArrowRight')$('next').click()});
+
+function start(saved){Object.assign(S,saved||{});render()}
+window.claude?.hot?.snapshot(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+</script>
+</body>
+</html>
